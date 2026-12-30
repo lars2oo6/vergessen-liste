@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vergessen-Liste</title>
+<meta name="claude:search" content="App für Lehrkräfte auf iPhone und iPad: Schüler einer Klasse als alphabetische Liste wie im Adressbuch. Ein Tipp auf den Namen hält mit Datum fest, wer Hausaufgaben oder Material vergessen und später nachgereicht hat. Klassen per Excel-Vorlage hochladen oder von Hand anlegen. Übersicht fürs Schuljahr, Sicherung als Datei, Daten nur auf dem Gerät. Blau und Rot. Klassenbuch, Strichliste.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vergessen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#13151b);--line:light-dark(#dfe5f1,#2b303c);--card:light-dark(#fff,#1c2029);--band:light-dark(#eef2fb,#20242f);--edge:light-dark(#b9c3d8,#3b4354);--ink:light-dark(#171a24,#eef0f6);--soft:light-dark(#555d70,#a9b1c3);--h:light-dark(#1e49c9,#2a55d6);--m:light-dark(#c2331a,#b9371f);--ht:light-dark(#1e49c9,#93aefc);--mt:light-dark(#b52c14,#ff9c86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{--c:var(--h);--ct:var(--ht);--ot:var(--mt);margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-text-size-adjust:100%}
+/* --h = Blau (Material und allgemein), --m = Rot (Hausaufgaben) */
+body.rot{--c:var(--m);--ct:var(--mt);--ot:var(--ht)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+h1,h2,p{margin:0}h2{font-size:21px;line-height:1.2}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--c);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:grid;gap:8px;flex:none}
+header :focus-visible{outline-color:#fff}
+h1{font-size:28px;line-height:1.1;display:flex;align-items:baseline;gap:10px}
+#cnt{margin-left:auto;font-size:17px;font-weight:600;white-space:nowrap}
+#year{width:auto;margin-left:auto;min-height:44px;padding:4px 10px;border:2px solid #ffffff80;border-radius:10px;background:var(--c);color:#fff;font-size:16px;font-weight:600}
+.big{display:block;width:100%;min-height:64px;border:0;border-radius:12px;background:var(--h);color:#fff;font-size:20px;font-weight:700}
+#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+#chips button{flex:none;min-height:44px;padding:4px 16px;border:2px solid #ffffff80;border-radius:10px;background:none;color:#fff;font-weight:700;white-space:nowrap}
+#chips small{font-size:14px;font-weight:400}
+#chips [aria-pressed=true]{background:#fff;color:light-dark(var(--c),var(--c));border-color:#fff}
+.day{display:flex;align-items:center;gap:6px}
+.day button{flex:none;min-width:44px;height:44px;border:0;border-radius:10px;background:#00000038;color:#fff;font-size:22px}
+.day button:disabled{opacity:.35}.day #today{font-size:16px;font-weight:700;padding:0 12px;background:#fff;color:var(--c)}
+.day .date{flex:1;font-size:17px;font-weight:700;white-space:nowrap;padding:0 8px}
+
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pad{padding:16px;max-width:900px;margin:auto}
+.kid{display:flex;align-items:stretch;min-height:44px;border-bottom:1px solid var(--line);background:var(--bg)}
+.kid .main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:1px 16px;border:0;background:none;text-align:left;user-select:none;-webkit-user-select:none}
+.kid b{font-size:18px;font-weight:500;line-height:1.2;overflow-wrap:anywhere}
+.kid small{font-size:13px;line-height:1.25;color:var(--soft)}
+.kid i{font-style:normal;font-weight:700;color:var(--ot)}
+.kid .late{flex:none;align-self:center;position:relative;min-height:36px;margin-right:16px;padding:2px 12px;border:2px solid var(--ct);border-radius:10px;background:var(--bg);color:var(--ct);font-size:15px;font-weight:700}
+.kid .sign{flex:none;align-self:center;position:relative;width:36px;height:36px;margin-right:16px;padding:0;border:0;border-radius:10px;background:#fff;display:grid;place-items:center;color:#d0021b}
+.kid .sign.ok{color:#12813a}.kid :is(.late,.sign)::after{content:'';position:absolute;inset:-4px}.kid .sign svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.kid.on .late,.kid .sign:has(+.sign){margin-right:8px}
+.kid.on{background:var(--c);color:#fff;border-color:#ffffff50}
+.kid.on b{font-weight:700}.kid.on :is(small,i){color:#fff}
+.kid.on .late{background:#fff;border-color:#fff;color:var(--c)}
+@media(min-width:720px){header{padding-inline:24px}#chips{margin-inline:-24px;padding-inline:24px}.kid .main{padding-inline:24px}.kid .late{margin-right:8px}.kid .sign:last-child{margin-right:24px}.pad{padding:24px}}
+
+.box{background:var(--card);border:2px solid var(--edge);border-radius:12px;padding:16px;display:grid;gap:14px;margin-bottom:16px}
+.f{display:grid;gap:5px;font-weight:700}.f small{font-weight:400;font-size:15px;color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+input,select,textarea{width:100%;min-height:46px;padding:8px 12px;border:2px solid var(--edge);border-radius:9px;background:var(--bg);font-weight:400;font-size:16px}
+textarea{min-height:170px;resize:vertical;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:46px;padding:6px 16px;border:2px solid var(--edge);border-radius:10px;background:var(--card);font-weight:700}
+.btn.go{background:var(--h);border-color:var(--h);color:#fff}.btn.del{color:var(--mt)}
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.list{background:var(--card);border:2px solid var(--edge);border-radius:12px;overflow:hidden}
+.line{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:50px;padding:6px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.line.head{border:0;font-size:14px;color:var(--soft);min-height:40px}
+.line b{overflow-wrap:anywhere}
+.n{display:flex;align-items:center;gap:8px}.n strong{width:1.6em;text-align:right;font-size:19px}
+.n em{flex:1;height:12px}.n em i{display:block;height:100%;border-radius:3px;background:var(--m)}.n.x em i{background:var(--h)}
+.more{padding:4px 14px 16px;display:grid;gap:10px}
+.more p{font-weight:700}.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags button{min-height:44px;padding:4px 12px;border:2px solid var(--m);border-radius:9px;background:none}.tags.x button{border-color:var(--h)}
+.crow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:0;border-top:1px solid var(--line)}
+.crow .pick{flex:1;display:block;min-height:60px;padding:10px 14px;border:0;background:none;text-align:left;border-radius:10px}.crow .pick[aria-pressed=true] b{color:var(--ht)}.crow.on{background:var(--band)}.crow .btn{flex:none;margin-right:12px}
+.crow:first-child{border:0}.crow b{font-size:19px}.crow span{color:var(--soft);font-size:15px}
+.stu{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px}
+.imp{display:grid;border:1px solid var(--line);border-radius:9px}.imp div{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-top:1px solid var(--line)}.imp div:first-child{border:0}.imp span{text-align:right;color:var(--soft)}
+.red{color:var(--mt)}
+.note{color:var(--soft);font-size:16px;max-width:66ch}
+#pre{background:var(--ink);color:var(--bg);font-size:14px;padding:8px 16px}
+
+dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100% - 24px);margin:auto;padding:16px;border:0;border-radius:16px;background:var(--card);color:var(--ink);overflow-y:auto}
+dialog::backdrop{background:#0009}
+.dlg{display:grid;gap:14px}
+.calh{display:flex;align-items:center;gap:8px}.calh b{flex:1;text-align:center;font-size:19px}.calh button{width:44px;height:44px;border:0;border-radius:10px;background:var(--band);font-size:22px}.calh button:disabled{opacity:.3}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal span{font-size:14px;color:var(--soft);padding:4px 0}
+.cal button{height:46px;padding:0;border:2px solid transparent;border-radius:10px;background:none;color:var(--soft);font-size:17px;font-weight:400}
+.cal button.has{color:var(--ink);font-size:20px;font-weight:900}
+.cal button.now{border-color:var(--edge)}
+.cal button.sel{background:var(--c);color:#fff}
+.cal button:disabled{opacity:.35}
+.tags button.ok{border-color:var(--edge);background:var(--band)}
+.n small{display:block;font-size:13px;color:var(--soft);line-height:1.2}
+.n{flex-wrap:wrap}.n small{flex-basis:100%}
+
+nav{flex:none;display:grid;grid-template-columns:1fr 1.4fr 1fr 1.1fr;background:var(--card);border-top:2px solid var(--edge);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{min-height:56px;padding:0 2px;border:0;background:none;color:var(--soft);font-weight:700;font-size:15px}
+nav [aria-current=page]{color:var(--ct);box-shadow:inset 0 4px var(--c)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));margin:auto;max-width:460px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:12px;justify-content:space-between;z-index:5}
+#toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:44px}
+</style>
+</head>
+<body>
+<header>
+  <h1><span id="title">Vergessen-Liste</span><span id="cnt"></span><select id="year" aria-label="Schuljahr" hidden></select></h1>
+  <div id="chips" role="group" aria-label="Klasse wählen" hidden></div>
+  <div class="day" id="day" hidden><button data-a="prev" aria-label="Vorheriger Schultag">‹</button><button class="date" data-a="cal" aria-label="Kalender öffnen"><span id="dlabel"></span></button><button data-a="next" id="next" aria-label="Nächster Schultag">›</button><button data-a="today" id="today">Heute</button></div>
+</header>
+<p id="pre" hidden>Vorschau zum Ausprobieren: bitte keine echten Namen eintragen.</p>
+<main id="view"></main>
+<nav aria-label="Bereiche"><button data-a="tab" data-v="cls">Klassen</button><button data-a="tab" data-v="h">Hausaufgaben</button><button data-a="tab" data-v="m">Material</button><button data-a="tab" data-v="sum">Übersicht</button></nav>
+<input type="file" id="file" aria-label="Sicherungsdatei wählen" hidden>
+<input type="file" id="xfile" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" aria-label="Klassendatei wählen" hidden>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<div id="toast" role="status" hidden><span></span><button data-a="undo">Rückgängig</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), view=$('view');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rnd=()=>Math.random().toString(36).slice(2,8);
+const KIND={h:'Hausaufgaben',m:'Material'};
+const preview=!!window.claude;                       // nur in der Claude-Vorschau
+const touchApple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const installed=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+
+/* ---------- Datum (immer Ortszeit) ---------- */
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const day=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const fmt=(s,o)=>day(s).toLocaleDateString('de-DE',o);
+const thisYear=()=>{const d=new Date();return d.getMonth()>=7?d.getFullYear():d.getFullYear()-1};
+const yName=y=>`${y}/${String((+y+1)%100).padStart(2,'0')}`;
+
+/* ---------- Daten: nur auf diesem Gerät ----------
+   Klasse: {t, name, sub, y, s:{id:{n,x,t}}, h:{datum:{id:zeit}}, m:{...}}
+   Eintrag: positive Zeit = vergessen, negative Zeit = wieder gelöscht.
+   r:{h:{datum:{id:{d:nachgereichtAm,t:zeit}}},m:{...}} ergänzt einen Eintrag, d:'' = nicht nachgereicht.
+   Dadurch lassen sich Sicherungen von iPhone und iPad zusammenführen. */
+const KEY='vl-data';
+let D={},savedAt=0,broken=false;
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));D=j?.classes||{};savedAt=j?.savedAt||0}catch{broken=true}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({classes:D,savedAt}));broken=false}catch{broken=true;toast('Achtung: Speichern auf diesem Gerät ist fehlgeschlagen.')}}
+load();
+const now=()=>Date.now();
+const all=()=>Object.entries(D).filter(([,c])=>!c.del).map(([id,c])=>({id,...c}));
+const ofYear=()=>all().filter(c=>c.y===ui.year).sort((a,b)=>(a.name+' '+a.sub).localeCompare(b.name+' '+b.sub,'de',{numeric:true}));
+const kids=c=>Object.entries(c.s).filter(([,s])=>!s.x).map(([id,s])=>({id,...s})).sort((a,b)=>a.n.localeCompare(b.n,'de'));
+const has=(c,k,d,s)=>(c[k][d]?.[s]||0)>0;
+function put(id,k,d,s,on){((D[id][k][d])??={})[s]=on?now():-now();save()}
+const late=(c,k,d,s)=>c.r?.[k]?.[d]?.[s]?.d||'';
+function setLate(id,k,d,s,v){((((D[id].r??={})[k]??={})[d])??={})[s]={d:v,t:now()};save()}
+const toKids=L=>Object.fromEntries(L.map((n,i)=>['s'+i.toString(36)+rnd(),{n,t:now()}]));
+
+/* Sicherung prüfen und zusammenführen */
+const okId=s=>/^[a-z0-9]{1,40}$/.test(s),okD=s=>/^\d{4}-\d\d-\d\d$/.test(s),num=v=>Number.isFinite(v)?v:0,str=(v,n)=>String(v??'').slice(0,n);
+function clean(c){
+  if(!c||typeof c!=='object')return null;
+  if(c.del)return{del:num(c.del)||1};
+  const r={t:num(c.t),name:str(c.name,20)||'Klasse',sub:str(c.sub,24),y:Math.trunc(num(c.y))||thisYear(),s:{},h:{},m:{}};
+  for(const[i,s]of Object.entries(c.s||{}))if(okId(i)&&s)r.s[i]={n:str(s.n,60)||'?',x:s.x?1:0,t:num(s.t)};
+  for(const k of['h','m'])for(const[d,o]of Object.entries(c[k]||{}))if(okD(d))for(const[i,v]of Object.entries(o||{}))if(okId(i)&&num(v))(r[k][d]??={})[i]=num(v);
+  r.r={h:{},m:{}};
+  for(const k of['h','m'])for(const[d,o]of Object.entries(c.r?.[k]||{}))if(okD(d))for(const[i,v]of Object.entries(o||{}))if(okId(i)&&v&&(v.d===''||okD(v.d)))(r.r[k][d]??={})[i]={d:v.d,t:num(v.t)};
+  return r}
+function mergeIn(inp){let n=0;
+  for(const[id,raw]of Object.entries(inp)){if(!okId(id))continue;const b=clean(raw),a=D[id];if(!b)continue;n++;
+    if(!a||b.del){D[id]=b;continue}
+    if(a.del)continue;
+    if(b.t>a.t)Object.assign(a,{t:b.t,name:b.name,sub:b.sub});
+    for(const i in b.s)if(!a.s[i]||b.s[i].t>a.s[i].t)a.s[i]=b.s[i];
+    for(const k of['h','m'])for(const d in b[k])for(const i in b[k][d]){const o=(a[k][d]??={});if(Math.abs(b[k][d][i])>Math.abs(o[i]||0))o[i]=b[k][d][i]}
+    for(const k of['h','m'])for(const d in b.r[k])for(const i in b.r[k][d]){const o=(((a.r??={})[k]??={})[d]??={});if(b.r[k][d][i].t>(o[i]?.t||0))o[i]=b.r[k][d][i]}}
+  return n}
+
+/* ---------- Klassen-Vorlage (Excel) schreiben und lesen, ohne fremde Bibliothek ---------- */
+const HEAD=['Klasse','Fach','Nachname','Vorname','Schüler löschen (X)'],XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const crcT=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+const crc=b=>{let c=~0;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return~c>>>0};
+function zip(files){
+  const E=new TextEncoder(),out=[],dir=[];let pos=0;
+  const rec=(sig,F)=>{const b=new Uint8Array(4+F.reduce((a,[n])=>a+n,0)),v=new DataView(b.buffer);v.setUint32(0,sig,true);let p=4;for(const[n,x]of F){n===2?v.setUint16(p,x,true):v.setUint32(p,x,true);p+=n}return b};
+  for(const[name,text]of Object.entries(files)){
+    const n=E.encode(name),d=E.encode(text),k=[[2,20],[2,0],[2,0],[2,0],[2,0x5A21],[4,crc(d)],[4,d.length],[4,d.length],[2,n.length],[2,0]];
+    const h=rec(0x04034b50,k);out.push(h,n,d);
+    dir.push(rec(0x02014b50,[[2,20],...k,[2,0],[2,0],[2,0],[4,0],[4,pos]]),n);pos+=h.length+n.length+d.length}
+  const len=dir.reduce((a,b)=>a+b.length,0),c=dir.length/2;
+  return new Blob([...out,...dir,rec(0x06054b50,[[2,0],[2,0],[2,c],[2,c],[4,len],[4,pos],[2,0]])])}
+/* Zellen: Text | {n:Zahl} | {d:Datum} | {f:Formel,v:Ergebnis}. Spalten: [Breite, istText] */
+function book(sheets){
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M='http://schemas.openxmlformats.org/spreadsheetml/2006/main',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006/',T='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const xt=v=>esc(String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''));
+  const serial=d=>{const[y,m,t]=d.split('-').map(Number);return(Date.UTC(y,m-1,t)-Date.UTC(1899,11,30))/864e5};
+  const cell=(v,ref,head)=>v===''?'':typeof v==='string'?`<c r="${ref}" s="${head?(/löschen/i.test(v)?4:2):1}" t="inlineStr"><is><t xml:space="preserve">${xt(v)}</t></is></c>`:v.f?`<c r="${ref}"><f>${xt(v.f)}</f><v>${v.v}</v></c>`:v.d?`<c r="${ref}" s="3"><v>${serial(v.d)}</v></c>`:`<c r="${ref}"><v>${v.n}</v></c>`;
+  const sheet=({rows,cols,filter})=>`${X}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols.map(([w,t],k)=>`<col min="${k+1}" max="${k+1}" width="${w}" style="${t?1:0}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>cell(v,'ABCDEFGH'[j]+(i+1),!i)).join('')}</row>`).join('')}</sheetData>${filter?`<autoFilter ref="A1:${'ABCDEFGH'[cols.length-1]}${Math.max(2,rows.length)}"/>`:''}</worksheet>`;
+  const F={
+    '[Content_Types].xml':`${X}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${T}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${T}styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${T}worksheet+xml"/>`).join('')}</Types>`,
+    '_rels/.rels':`${X}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml':`${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets>${sheets.map((h,i)=>`<sheet name="${h.name}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
+    'xl/_rels/workbook.xml.rels':`${X}<Relationships xmlns="${P}relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml':`${X}<styleSheet xmlns="${M}"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="2"><font><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['1E49C9','C2331A'].map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>`};
+  sheets.forEach((h,i)=>F[`xl/worksheets/sheet${i+1}.xml`]=sheet(h));
+  return zip(F)}
+const tplCols=[[12,1],[18,1],[24,1],[24,1],[22,1]];
+const template=rows=>book([{name:'Klassen',cols:tplCols,rows:[HEAD,...rows]},{name:'Beispiel',cols:tplCols,rows:[HEAD,['7b','Mathe','Muster','Anna',''],['7b','Mathe','Beispiel','Ben','X'],['8a','Physik','Probe','Clara',''],['8a','Physik','Test','David','']]}]);
+/* Excel-Export: Blatt "Einträge" und Blatt "Summe" mit ZÄHLENWENNS je Schüler */
+function report(c){
+  const seen={},R=rows(c).map(r=>{const k=low(r.n);seen[k]=(seen[k]||0)+1;return{...r,n:seen[k]>1?`${r.n} (${seen[k]})`:r.n}});
+  const E=[];for(const s of R)for(const k of['h','m'])for(const d of s[k]){const l=late(c,k,d,s.id);E.push([c.name,c.sub,s.n,KIND[k],{d},l?{d:l}:''])}
+  const cnt=(i,k,l)=>`COUNTIFS('Einträge'!C:C,A${i},'Einträge'!D:D,"${KIND[k]}"${l?`,'Einträge'!F:F,">0"`:''})`;
+  return book([{name:'Einträge',filter:true,cols:[[12,1],[18,1],[30,1],[18,1],[14,0],[20,0]],rows:[['Klasse','Fach','Name','Vergessen','Datum','Nachgereicht am'],...E]},
+    {name:'Summe',cols:[[30,1],[26,0],[28,0],[20,0],[22,0],[20,0],[14,0]],rows:[['Name','Hausaufgaben vergessen','Hausaufgaben nachgereicht','Material vergessen','Material nachgereicht','Vergessen gesamt','Noch offen'],...R.map((s,j)=>{const i=j+2,h=s.h.length,m=s.m.length;return[s.n,{f:cnt(i,'h'),v:h},{f:cnt(i,'h',1),v:s.hl},{f:cnt(i,'m'),v:m},{f:cnt(i,'m',1),v:s.ml},{f:`B${i}+D${i}`,v:h+m},{f:`F${i}-C${i}-E${i}`,v:h+m-s.hl-s.ml}]})]}])}
+
+async function unzip(buf){
+  const v=new DataView(buf),u=new Uint8Array(buf),T=new TextDecoder(),F={};let e=buf.byteLength-22;
+  while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw Error('Die Datei ist keine gültige Excel-Datei.');
+  let p=v.getUint32(e+16,true);
+  for(let i=v.getUint16(e+10,true);i--;){
+    const m=v.getUint16(p+10,true),z=v.getUint32(p+20,true),n=v.getUint16(p+28,true),o=v.getUint32(p+42,true);
+    F[T.decode(u.subarray(p+46,p+46+n))]={m,z,o};p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
+  return async name=>{const f=F[name];if(!f)return null;
+    const a=f.o+30+v.getUint16(f.o+26,true)+v.getUint16(f.o+28,true),d=u.subarray(a,a+f.z);
+    if(!f.m)return T.decode(d);
+    if(!window.DecompressionStream)throw Error('Dieses Gerät kann Excel-Dateien nicht lesen. Bitte die Tabelle als CSV speichern und hochladen.');
+    return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}}
+async function readXlsx(buf){
+  const z=await unzip(buf),X=t=>new DOMParser().parseFromString(t||'<x/>','text/xml'),A=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+  const txt=n=>A(n,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+  const SS=A(X(await z('xl/sharedStrings.xml')),'si').map(txt),rel={};
+  for(const r of A(X(await z('xl/_rels/workbook.xml.rels')),'Relationship'))rel[r.getAttribute('Id')]=r.getAttribute('Target');
+  const out=[];
+  for(const s of A(X(await z('xl/workbook.xml')),'sheet')){
+    const t=rel[[...s.attributes].find(a=>a.localName==='id'&&a.prefix)?.value];if(!t)continue;
+    const doc=X(await z(t[0]==='/'?t.slice(1):'xl/'+t));
+    out.push({name:s.getAttribute('name')||'',rows:A(doc,'row').map(r=>{const R=[];A(r,'c').forEach((c,i)=>{
+      const col=(c.getAttribute('r')||'').match(/^[A-Z]+/)?.[0],j=col?[...col].reduce((a,x)=>a*26+x.charCodeAt(0)-64,0)-1:i,ty=c.getAttribute('t'),val=A(c,'v')[0]?.textContent??'';
+      if(j<50)R[j]=ty==='s'?SS[+val]??'':ty==='inlineStr'?txt(c):val});return Array.from(R,x=>x??'')})})}
+  return out}
+function readCsv(buf){
+  const u=new Uint8Array(buf);let t;
+  if(u[0]===255&&u[1]===254)t=new TextDecoder('utf-16le').decode(u);
+  else try{t=new TextDecoder('utf-8',{fatal:true}).decode(u)}catch{t=new TextDecoder('windows-1252').decode(u)}
+  const first=t.split(/\r?\n/).find(l=>/klasse/i.test(l))||t.split(/\r?\n/)[0]||'',sep=[';','\t',','].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[[]];let c='',q=false;
+  for(let i=0;i<t.length;i++){const x=t[i];
+    if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}
+    else if(x==='"'&&!c)q=true;
+    else if(x===sep){rows.at(-1).push(c);c=''}
+    else if(x==='\n'){rows.at(-1).push(c);c='';rows.push([])}
+    else if(x!=='\r')c+=x}
+  rows.at(-1).push(c);return[{name:'CSV',rows}]}
+/* Namensvergleich ohne Komma: "Müller, Anna" = "Müller Anna" */
+const nk=v=>low(v.replace(/,/g,' '));
+const low=v=>v.toLocaleLowerCase('de').replace(/\s+/g,' ').trim();
+/* Tabelle in Klassen gliedern. Leere Klassen-Zelle heißt: gleiche Klasse wie darüber. */
+function parseClasses(sheets){
+  let head=false;
+  for(const sh of sheets){if(/^beispiel/i.test(sh.name))continue;
+    const h=sh.rows.slice(0,15).findIndex(r=>r.some(x=>low(x)==='klasse')&&r.some(x=>/^(nachname|name|vorname|schüler)$/.test(low(x))));if(h<0)continue;head=true;
+    const at=(...n)=>sh.rows[h].findIndex(x=>n.includes(low(x))),K=at('klasse'),S=at('fach'),N=at('nachname','name','schüler'),V=at('vorname'),X=sh.rows[h].findIndex(x=>/l(ö|oe)schen/.test(low(x)));
+    const G=new Map();let k='',f='',dup=0,lost=0,odd=0;
+    for(const r of sh.rows.slice(h+1)){const g=i=>i<0?'':String(r[i]??'').replace(/\s+/g,' ').trim();
+      if(g(K)){k=g(K).slice(0,20);f=g(S).slice(0,24)}else if(g(S))f=g(S).slice(0,24);
+      const n=[g(N),g(V)].filter(Boolean).join(', ').slice(0,60);if(!n)continue;
+      if(!k){lost++;continue}
+      const id=low(k)+'|'+low(f);if(!G.has(id))G.set(id,{name:k,sub:f,names:[],del:[]});
+      const L=G.get(id),x=g(X);if(/^[x×]$/i.test(x)){L.del.push(n);continue}
+      if(x)odd++;
+      L.names.some(y=>nk(y)===nk(n))?dup++:L.names.push(n)}
+    if(G.size||lost)return{list:[...G.values()].map(g=>({...g,names:g.names.filter(n=>!g.del.some(d=>nk(d)===nk(n)))})),dup,lost,odd}}
+  throw Error(head?'In der Datei stehen noch keine Schüler.':'Die Spalten Klasse, Fach, Nachname und Vorname wurden nicht gefunden. Bitte die Vorlage verwenden.')}
+/* Was würde sich ändern? Vorhandene Einträge bleiben immer erhalten. */
+const plan=imp=>imp.list.map(g=>{const c=ofYear().find(c=>low(c.name)===low(g.name)&&low(c.sub)===low(g.sub)),K=c?kids(c):[],rem=[],unk=[];
+  for(const n of g.del){const k=K.find(k=>nk(k.n)===nk(n)&&!rem.includes(k));k?rem.push(k):unk.push(n)}
+  return{...g,id:c?.id,rem,unk,add:g.names.filter(n=>!K.some(k=>nk(k.n)===nk(n)))}});
+/* Ausgeblendete Schüler gleichen Namens kommen samt Einträgen zurück, sonst neu anlegen */
+function addKids(id,L){const S=D[id].s,neu=[],t=now();let back=0;for(const a of L){const o=Object.values(S).find(s=>s.x&&nk(s.n)===nk(a));if(o){o.x=0;o.t=t;back++}else neu.push(a)}Object.assign(S,toKids(neu));return back}
+
+/* ---------- Oberfläche ---------- */
+let pref={};try{pref=JSON.parse(localStorage.getItem('vl-ui'))||{}}catch{}
+let ui={tab:'cls',cls:pref.cls||null,date:null,year:thisYear(),per:'all',sort:'name',open:null,edit:null,sure:null,neu:false,dlg:null,imp:null,dr:{}};
+let undoFn=null,toastT=0,markAt=0,dshown=null,shown=null,chipsShown=null,yShown=null;
+const saveUi=()=>{try{localStorage.setItem('vl-ui',JSON.stringify({cls:ui.cls}))}catch{}};
+function toast(t,u){undoFn=u||null;$('toast').firstElementChild.textContent=t;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,6000)}
+const cur=()=>{const l=ofYear();return l.find(c=>c.id===ui.cls)||l[0]||null};
+const bounds=()=>[`${ui.year}-08-01`,`${ui.year+1}-07-31`];
+function curDate(){const[a,b]=bounds();let d=ui.date||today();if(d>today())d=today();if(d>b)d=b;if(d<a)d=a;return d}
+function step(n){const d=day(curDate());do d.setDate(d.getDate()+n);while(d.getDay()%6===0);const s=iso(d),[a]=bounds();ui.date=s>=today()?null:s<a?a:s}
+const inPer=d=>{const[a,b]=bounds(),half=`${ui.year+1}-02-01`;return d>=a&&d<=b&&(ui.per==='all'||(ui.per==='1'?d<half:d>=half))};
+const dates=(c,k,s,every)=>Object.keys(c[k]).filter(d=>has(c,k,d,s)&&(every||inPer(d))).sort();
+
+const sign=(cl,p,id)=>`<button class="sign${cl}" data-a="mark" data-v="${esc(id)}" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${p}"/></svg></button>`;
+function vNames(c){
+  const k=ui.tab,o=k==='h'?'m':'h',d=curDate(),L=kids(c);
+  if(!L.length)return`<div class="pad"><div class="box"><h2>${esc(c.name)} hat noch keine Schüler</h2><div><button class="btn go" data-a="edit" data-v="${esc(c.id)}">Schüler eintragen</button></div></div></div>`;
+  return`<div class="names">${L.map(s=>{const on=has(c,k,d,s.id),L=late(c,k,d,s.id);
+    const btn=on&&!L, info=on?`vergessen am ${fmt(d,{day:'2-digit',month:'2-digit'})}`+(L?`, nachgereicht am ${fmt(L,{day:'2-digit',month:'2-digit'})}`:''):'', other=has(c,o,d,s.id)&&!late(c,o,d,s.id)?`<i>${o==='h'?'HA fehlt':'Mat. fehlt'}</i>`:'';
+    return`<div class="kid${on?' on':''}"><button class="main" data-a="mark" data-v="${esc(s.id)}" aria-pressed="${on}"><b>${esc(s.n)}</b>${info||other?`<small>${info}${info&&other?', ':''}${other}</small>`:''}</button>${btn?`<button class="late" data-a="late" data-v="${esc(s.id)}" aria-label="${esc(s.n)}: nachgereicht">Nachgereicht</button>`:''}${on?sign('','M5 5l14 14M19 5L5 19',s.id)+(L?sign(' ok','M4 13l5 5L20 6',s.id):''):''}</div>`}).join('')}</div>`}
+function rows(c){const R=kids(c).map(s=>({...s,h:dates(c,'h',s.id),m:dates(c,'m',s.id)})).map(s=>({...s,hl:s.h.filter(d=>late(c,'h',d,s.id)).length,ml:s.m.filter(d=>late(c,'m',d,s.id)).length}));
+  if(ui.sort!=='name')R.sort((a,b)=>b[ui.sort].length-a[ui.sort].length||a.n.localeCompare(b.n,'de'));return R}
+const opt=(l,v)=>l.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${b}</option>`).join('');
+function vSum(c){
+  const R=rows(c),mx=Math.max(1,...R.flatMap(r=>[r.h.length,r.m.length]));
+  const n=(a,x,l)=>`<span class="n${x}"><strong>${a.length}</strong><em><i style="width:${a.length/mx*100}%"></i></em>${a.length?`<small>${l} nachgereicht</small>`:''}</span>`;
+  const tags=(r,k,x)=>r[k].length?`<p>${KIND[k]}</p><div class="tags${x}">${r[k].map(d=>{const l=late(c,k,d,r.id);return`<button${l?' class="ok"':''} data-a="entry" data-k="${k}" data-d="${d}" data-v="${esc(r.id)}">${fmt(d,{weekday:'short',day:'2-digit',month:'2-digit'})}${l?` ✓ nachgereicht ${fmt(l,{day:'2-digit',month:'2-digit'})}`:''}</button>`}).join('')}</div>`:'';
+  return`<div class="pad"><div class="bar"><select id="per" aria-label="Zeitraum">${opt([['all','Ganzes Schuljahr'],['1','1. Halbjahr (bis 31.1.)'],['2','2. Halbjahr (ab 1.2.)']],ui.per)}</select><select id="sort" aria-label="Sortierung">${opt([['name','Alphabetisch'],['h','Meiste Hausaufgaben'],['m','Meistes Material']],ui.sort)}</select></div>
+  <div class="list"><div class="line head"><span>Vergessen</span><span>Hausaufg.</span><span>Material</span></div>${R.map(r=>`<button class="line" data-a="open" data-v="${esc(r.id)}" aria-expanded="${ui.open===r.id}"><b>${esc(r.n)}</b>${n(r.h,'',r.hl)}${n(r.m,' x',r.ml)}</button>${ui.open===r.id?`<div class="more">${tags(r,'h','')+tags(r,'m',' x')||'<span class="note">Keine Einträge in diesem Zeitraum.</span>'}</div>`:''}`).join('')}</div>
+  <div class="row" style="margin-top:14px"><button class="btn go" data-a="xls">Excel-Datei speichern</button><button class="btn" data-a="csv">CSV-Datei speichern</button><button class="btn" data-a="copy">Liste kopieren</button></div><div style="height:20px"></div>${backup()}</div>`}
+const names=t=>t.split(/\r?\n/).map(l=>l.replace(/\t+/g,' ').trim().slice(0,60)).filter(Boolean);
+const install=()=>touchApple&&!installed&&!preview?`<div class="box"><h2>Zuerst auf den Home-Bildschirm legen</h2><p>Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Öffne die App danach nur noch über das Symbol. Sonst kann Safari deine Einträge nach einigen Tagen löschen.</p></div>`:'';
+const form=first=>{const F=ui.dr;return`<form class="box"><h2>Klasse von Hand anlegen</h2>
+  <div class="two"><label class="f">Klasse<input id="nname" maxlength="20" placeholder="7b" required value="${esc(F.nname)}"></label><label class="f">Fach<input id="nsub" maxlength="24" placeholder="Mathe" value="${esc(F.nsub)}"></label></div>
+  <label class="f">Schüler<small>Ein Name pro Zeile, die App sortiert alphabetisch. Nachname zuerst sortiert nach Nachnamen.</small><textarea id="nkids" autocapitalize="words" autocorrect="off" spellcheck="false">${esc(F.nkids)}</textarea></label>
+  <div class="row"><button class="btn go">Klasse anlegen</button>${first?'<button type="button" class="btn" data-a="demo">Mit Beispielklassen testen</button>':''}</div></form>`};
+const backup=()=>preview?'':`<div class="box"><h2>Sicherung und zweites Gerät</h2><p class="note">Alle Daten liegen nur auf diesem Gerät. Speichere regelmäßig eine Sicherung. Lädst du sie auf dem anderen Gerät, werden beide Listen zusammengeführt.</p><p><b>Letzte Sicherung:</b> ${savedAt?new Date(savedAt).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'noch keine'}</p><div class="row">${Object.keys(D).length?'<button class="btn go" data-a="backup">Sicherung speichern</button>':''}<button class="btn" data-a="restore">Sicherung laden</button></div></div>`;
+function upload(){
+  if(ui.imp){const I=ui.imp,P=plan(I),n=P.reduce((a,p)=>a+p.add.length+p.rem.length,0),rem=P.flatMap(p=>p.rem.map(k=>[p,k.n])),unk=P.flatMap(p=>p.unk.map(u=>[p,u]));
+    const what=p=>{const a=p.add.length,t=[];if(!p.id)return a?`neu, ${a} Schüler`:'nicht vorhanden';if(a)t.push(`${a} ${a===1?'neuer':'neue'} Schüler`);if(p.rem.length)t.push(`${p.rem.length} löschen`);return t.join(', ')||'unverändert'};
+    const who=L=>`<div class="imp">${L.map(([p,u])=>`<div><b>${esc(u)}</b><span>${esc(p.name)} ${esc(p.sub)}</span></div>`).join('')}</div>`;
+    return`<div class="box" id="imp"><h2>In ${yName(ui.year)} übernehmen?</h2><div class="imp">${P.map(p=>`<div><b>${esc(p.name)} ${esc(p.sub)}</b><span>${what(p)}</span></div>`).join('')}</div>
+    ${rem.length?`<h2 class="red">Wird gelöscht</h2>${who(rem)}`:''}
+    ${unk.length?`<p class="note">Mit X markiert, aber nicht in der Klasse gefunden:</p>${who(unk)}`:''}
+    ${I.odd?`<p class="note">${I.odd===1?'1 Zeile hat':I.odd+' Zeilen haben'} in der Löschen-Spalte etwas anderes als ein X. Dort wird nichts gelöscht.</p>`:''}${I.dup?`<p class="note">${I.dup===1?'1 doppelter Name wird':I.dup+' doppelte Namen werden'} nur einmal angelegt.</p>`:''}${I.lost?`<p class="note">${I.lost===1?'1 Zeile':I.lost+' Zeilen'} ohne Klasse ${I.lost===1?'wird':'werden'} ausgelassen.</p>`:''}
+    <div class="row">${n?'<button class="btn go" data-a="impok">Übernehmen</button>':''}<button class="btn" data-a="impno">${n?'Abbrechen':'Schließen'}</button></div></div>`}
+  const has=ofYear().length;
+  return`<div class="box"><h2>Klassen und Schüler hochladen</h2><p class="note">Datei erzeugen, in Excel oder Numbers ausfüllen und hochladen. Ein X in der letzten Spalte löscht den Schüler. Gilt für das Schuljahr ${yName(ui.year)}.</p><div class="row"><button class="btn" data-a="tpl">Leere Vorlage erzeugen</button>${has?'<button class="btn" data-a="tplall">Aktuelle Schülerliste erzeugen</button>':''}<button class="btn go" data-a="up">Datei hochladen</button></div></div>`}
+function vCls(){
+  const E=ui.edit&&D[ui.edit]&&!D[ui.edit].del?D[ui.edit]:null;
+  if(E){const K=kids(E);return`<div class="pad"><div class="box"><h2>Klasse bearbeiten</h2><div class="two"><label class="f">Klasse<input id="ename" maxlength="20" value="${esc(E.name)}"></label><label class="f">Fach<input id="esub" maxlength="24" value="${esc(E.sub)}"></label></div>
+   <label class="f">Weitere Schüler<small>Ein Name pro Zeile</small><textarea id="akids" style="min-height:80px" autocorrect="off" spellcheck="false">${esc(ui.dr.akids)}</textarea></label>
+   <div class="row"><button class="btn" data-a="add">Hinzufügen</button><button class="btn go" data-a="done">Fertig</button></div>
+   <div class="f">Schüler (${K.length})${K.map(s=>`<div class="stu"><input id="s-${esc(s.id)}" data-s="${esc(s.id)}" maxlength="60" aria-label="Name" value="${esc(s.n)}"><button class="btn del" style="padding:0" data-a="out" data-v="${esc(s.id)}" aria-label="${esc(s.n)} entfernen">×</button></div>`).join('')}</div></div>
+   <div class="box"><h2>Schuljahr ${yName(E.y+1)}</h2><p class="note">Übernimmt die Schülerliste ohne Einträge ins nächste Schuljahr. Die bisherigen Einträge bleiben unter ${yName(E.y)} erhalten.</p><div><button class="btn" data-a="roll">Klasse übernehmen</button></div></div>
+   <div class="box"><div><button class="btn del" data-a="kill">${ui.sure===ui.edit?'Wirklich mit allen Einträgen löschen?':'Klasse löschen'}</button></div></div></div>`}
+  if(ui.neu)return`<div class="pad"><div class="row" style="margin-bottom:14px"><button class="btn" data-a="back">‹ Zurück</button></div>${upload()}${form(!all().length)}${all().length?'':backup()}</div>`;
+  return start()}
+const big='<button class="big" data-a="neu">Neue Klasse anlegen</button>';
+function start(){const L=ofYear(),on=cur()?.id;
+  return`<div class="pad">${install()}${L.length?`<div class="box" style="padding:0;gap:0;overflow:hidden">${L.map(c=>`<div class="crow${c.id===on?' on':''}"><button class="pick" data-a="pick" data-v="${esc(c.id)}" aria-pressed="${c.id===on}"><b>${esc(c.name)} ${esc(c.sub)}</b><br><span>${kids(c).length} Schüler${c.id===on?', ausgewählt':''}</span></button><button class="btn" data-a="edit" data-v="${esc(c.id)}">Bearbeiten</button></div>`).join('')}</div>`:`<p class="note" style="margin-bottom:16px">Im Schuljahr ${yName(ui.year)} gibt es noch keine Klasse.</p>`}${big}</div>`}
+
+/* ---------- Dialoge: Kalender und Nachgereicht ---------- */
+const KW={h:'Hausaufgaben',m:'Material'};
+function vDlg(){const g=ui.dlg,c=cur();if(!g||!c)return'';
+  if(g.t==='cal'){const[y,m]=g.m.split('-').map(Number),n=new Date(y,m,0).getDate(),lead=(new Date(y,m-1,1).getDay()+6)%7,[a,b]=bounds(),t=today(),sel=curDate(),K=kids(c),k=ui.tab;
+    const cells=Array.from({length:n},(_,i)=>{const d=`${g.m}-${String(i+1).padStart(2,'0')}`,h=K.some(s=>has(c,k,d,s.id));return`<button data-a="day" data-v="${d}" class="${h?'has ':''}${d===t?'now ':''}${d===sel?'sel':''}"${d>t||d<a||d>b?' disabled':''} aria-label="${fmt(d,{day:'numeric',month:'long'})}${h?', mit Einträgen':''}"${d===sel?' aria-current="date"':''}>${i+1}</button>`}).join('');
+    return`<div class="dlg"><div class="calh"><button data-a="mon" data-v="-1" aria-label="Vorheriger Monat"${g.m<=a.slice(0,7)?' disabled':''}>‹</button><b id="dlgt">${fmt(g.m+'-01',{month:'long',year:'numeric'})}</b><button data-a="mon" data-v="1" aria-label="Nächster Monat"${g.m>=[t,b].sort()[0].slice(0,7)?' disabled':''}>›</button></div>
+    <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')}${'<i></i>'.repeat(lead)}${cells}</div>
+    <p class="note"><b>Fett</b>: ${esc(c.name)} ${esc(c.sub)}, ${k==='h'?'Hausaufgaben':'Material'} vergessen</p><div class="row"><button class="btn" data-a="shut">Schließen</button></div></div>`}
+  const n=c.s[g.s]?.n;
+  return`<div class="dlg"><h2 id="dlgt">${esc(n)}: ${KW[g.k]} nachgereicht</h2>
+   <p>Vergessen am ${fmt(g.d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+   <label class="f">Nachgereicht am<input type="date" id="ldate" value="${g.date}" max="${today()}"></label>
+   ${g.err?`<p class="red" role="alert">${g.err}</p>`:''}
+   <div class="row"><button class="btn go" data-a="latesave">Speichern</button><button class="btn" data-a="shut">Abbrechen</button></div>
+   <div class="row">${late(c,g.k,g.d,g.s)?'<button class="btn" data-a="unlate">Doch nicht nachgereicht</button>':''}<button class="btn del" data-a="rm">Eintrag ganz löschen</button></div></div>`}
+function drawDlg(){const el=$('dlg'),h=vDlg();if(!h){ui.dlg=null;dshown=null;if(el.open)el.close();return}
+  if(h!==dshown){const f=document.activeElement?.dataset,a=f?.a,v=f?.v;el.innerHTML=dshown=h;if(el.open&&a)[...el.querySelectorAll(`[data-a="${a}"]`)].find(b=>b.dataset.v===v)?.focus()}
+  if(!el.open)el.showModal()}
+
+function render(){
+  const f=document.activeElement,fk=f?.dataset?.a?[f.dataset.a,f.dataset.v]:null;
+  const c=cur(),tab=ui.tab,list=tab==='h'||tab==='m',log=list&&!!c;
+  document.body.classList.toggle('rot',tab==='h');
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('title').textContent=KIND[tab]||(tab==='sum'?'Übersicht':ui.neu?'Neue Klasse':'Klassen');
+  const ys=tab==='cls'&&!ui.edit;$('year').hidden=!ys;if(ys){const Y=[...new Set([thisYear()+1,thisYear(),ui.year,...all().map(c=>c.y)])].sort((a,b)=>b-a),h=opt(Y.map(y=>[y,yName(y)]),ui.year);if(h!==yShown)$('year').innerHTML=yShown=h}
+  $('cnt').textContent=log?`${kids(c).filter(s=>has(c,tab,curDate(),s.id)).length} vergessen`:'';
+  const sc=tab!=='cls'&&!!c;$('chips').hidden=!sc;$('day').hidden=!log;
+  if(sc){const h=ofYear().map(k=>`<button data-a="cls" data-v="${esc(k.id)}" aria-pressed="${k.id===c.id}">${esc(k.name)}${k.sub?` <small>${esc(k.sub)}</small>`:''}</button>`).join('');if(h!==chipsShown){const l=$('chips').scrollLeft;$('chips').innerHTML=chipsShown=h;$('chips').scrollLeft=l}}
+  if(log){const d=curDate(),t=d===today();$('dlabel').textContent=t?'Heute, '+fmt(d,{day:'numeric',month:'long'}):fmt(d,{weekday:'short',day:'numeric',month:'long'});$('next').disabled=t;$('today').hidden=t}
+  const html=tab==='cls'?vCls():!c?start():list?vNames(c):vSum(c);
+  drawDlg();
+  if(html!==shown){const top=view.scrollTop;view.innerHTML=shown=html;view.scrollTop=top}
+  if(fk&&!f.isConnected)[...document.querySelectorAll(`[data-a="${fk[0]}"]`)].find(b=>b.dataset.v===fk[1])?.focus({preventScroll:true})}
+
+function create(name,sub,L,y){const id='c'+now().toString(36)+rnd();D[id]={t:now(),name,sub,y,s:toKids(L),h:{},m:{}};ui.cls=id;ui.year=y;saveUi();save();navigator.storage?.persist?.().catch(()=>{});return id}
+/* z. B. SJ26.27_Vergessen_7b-Mathe_2026_12-26.csv */
+const fileName=(art,c,ext)=>{const yy=y=>String(y%100).padStart(2,'0'),y=c?c.y:ui.year,w=c?[c.name,c.sub].map(t=>t.replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'')).filter(Boolean).join('-'):'';return[`SJ${yy(y)}.${yy(y+1)}`,art,w,today().replace('-','_')].filter(Boolean).join('_')+'.'+ext};
+const cell=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+/* Auf iPhone/iPad öffnet sich das Teilen-Menü (AirDrop, "In Dateien sichern"), sonst ein Download */
+async function give(name,text,type){
+  if(preview){try{const d=await window.claude.use('downloads');if(!d)throw 0;await d.save({filename:name,data:new Blob([text],{type})})}catch{toast('Die Datei wurde nicht gespeichert.')}return false}
+  const file=new File([text],name,{type});
+  if(touchApple&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return true}catch(e){if(e.name==='AbortError')return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
+
+const act={
+  tab(v){if(ui.tab===v&&!ui.edit&&!ui.neu)return;if(!(KIND[v]&&KIND[ui.tab]))view.scrollTop=0;ui.tab=v;ui.edit=ui.sure=ui.imp=null;ui.neu=false},
+  cls(v){ui.cls=v;ui.open=null;saveUi();view.scrollTop=0},
+  pick(v){act.cls(v);ui.tab='h';ui.date=null},
+  prev(){step(-1)},next(){step(1)},today(){ui.date=null},
+  mark(v){const c=cur(),d=curDate(),k=ui.tab;
+    if(has(c,k,d,v)){if(late(c,k,d,v))return act.entry(v,{dataset:{k,d}});put(c.id,k,d,v,false)}
+    else{if(late(c,k,d,v))setLate(c.id,k,d,v,'');put(c.id,k,d,v,true);markAt=now()}},
+  cal(){ui.dlg={t:'cal',m:curDate().slice(0,7)}},
+  mon(v){const[y,m]=ui.dlg.m.split('-').map(Number);ui.dlg.m=iso(new Date(y,m-1+ +v,1)).slice(0,7)},
+  day(v){ui.date=v>=today()?null:v;ui.dlg=null;view.scrollTop=0},
+  shut(){ui.dlg=null},
+  /* Gilt immer für den angezeigten Tag, ohne Nachfrage. Kurze Sperre gegen Doppeltipp direkt nach dem Erfassen. */
+  late(v){if(now()-markAt<600)return;const c=cur(),k=ui.tab,d=curDate();setLate(c.id,k,d,v,today())},
+  entry(v,b){const{k,d}=b.dataset;ui.dlg={t:'late',k,s:v,d,date:late(cur(),k,d,v)||today()}},
+  latesave(){const g=ui.dlg,c=cur(),id=c.id,x=$('ldate').value;g.date=x;
+    g.err=!okD(x)?'Bitte ein Datum angeben.':x>today()?'Das Datum liegt in der Zukunft.':g.d>x?'Nachgereicht kann nicht vor dem Vergessen liegen.':'';
+    if(g.err)return;
+    const o=late(c,g.k,g.d,g.s);setLate(id,g.k,g.d,g.s,x);ui.dlg=null;
+    toast(`${c.s[g.s].n}: nachgereicht am ${fmt(x,{day:'2-digit',month:'2-digit'})}`,()=>setLate(id,g.k,g.d,g.s,o))},
+  unlate(){const g=ui.dlg,c=cur(),d=g.d,o=late(c,g.k,d,g.s);setLate(c.id,g.k,d,g.s,'');ui.dlg=null;toast('Wieder offen',()=>setLate(c.id,g.k,d,g.s,o))},
+  rm(){const g=ui.dlg,id=cur().id,d=g.d;put(id,g.k,d,g.s,false);ui.dlg=null;toast('Eintrag gelöscht',()=>put(id,g.k,d,g.s,true))},
+  open(v){ui.open=ui.open===v?null:v},
+  edit(v){ui.tab='cls';ui.neu=false;ui.edit=v;ui.sure=null;ui.dr.akids='';view.scrollTop=0},
+  done(){act.add();ui.edit=null;view.scrollTop=0},
+  add(){const L=names(ui.dr.akids||'');if(!L.length)return;const back=addKids(ui.edit,L);ui.dr.akids='';shown=null;save();toast((L.length===1?`${L[0]} hinzugefügt`:`${L.length} Schüler hinzugefügt`)+(back?', frühere Einträge sind wieder da':''))},
+  out(v){const s=D[ui.edit].s[v];s.x=1;s.t=now();save();toast(`${s.n} entfernt`,()=>{s.x=0;s.t=now();save()})},
+  roll(){const c=D[ui.edit];ui.edit=create(c.name,c.sub,kids(c).map(k=>k.n),c.y+1);view.scrollTop=0;toast(`Übernommen nach ${yName(c.y+1)}. Klassenname bitte anpassen.`)},
+  kill(){const id=ui.edit;if(ui.sure!==id){ui.sure=id;return}const old=D[id];D[id]={del:now()};save();ui.edit=ui.sure=null;view.scrollTop=0;toast('Klasse gelöscht',()=>{D[id]=old;save()})},
+  demo(){const N=['Amelie','Ben','Clara','David','Elif','Emil','Finn','Greta','Hannah','Ilias','Jana','Jonas','Kaan','Lara','Leon','Lina','Mats','Mia','Noah','Paula','Samir','Sophie','Tim','Zoe'];
+    const d=day(today()),ds=[];while(ds.length<6){d.setDate(d.getDate()-1);if(d.getDay()%6)ds.push(iso(d))}
+    const mk=(n,f,L,E)=>{const id=create(n,f,L,thisYear()),k=Object.keys(D[id].s);for(const[a,i,x]of E)for(const j of x)put(id,a,ds[i],k[j],true);return id};
+    const a=mk('7b','Mathe',N,[['h',0,[3,12]],['h',2,[3,6,20]],['h',5,[3,17]],['m',1,[6,14]],['m',4,[6]]]);
+    const ka=Object.keys(D[a].s);setLate(a,'h',ds[5],ka[3],ds[3]);setLate(a,'h',ds[2],ka[6],ds[1]);setLate(a,'m',ds[4],ka[6],ds[2]);
+    mk('7b','Physik',N,[['h',1,[8]],['m',3,[3,10]]]);
+    mk('9c','Deutsch',['Ada','Carlo','Deniz','Eva','Felix','Ida','Jakob','Luisa','Malik','Nele','Oskar','Pia','Rosa','Theo','Yusuf'],[['h',0,[2,7]],['m',2,[4]]]);
+    ui.cls=a;saveUi();ui.tab='cls';ui.neu=false;ui.date=null},
+  undo(){$('toast').hidden=true;undoFn?.();undoFn=null},
+  async copy(){const c=cur(),t=[`${c.name} ${c.sub} ${yName(c.y)}`,'Name\tHausaufgaben vergessen\tHausaufgaben nachgereicht\tMaterial vergessen\tMaterial nachgereicht',...rows(c).map(r=>[r.n,r.h.length,r.hl,r.m.length,r.ml].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);toast('Liste kopiert')}catch{toast('Kopieren wurde vom Gerät nicht erlaubt.')}},
+  xls(){const c=cur();give(fileName('Vergessen',c,'xlsx'),report(c),XLSX)},
+  csv(){const c=cur(),R=[];for(const s of rows(c))for(const k of['h','m'])for(const d of s[k]){const l=late(c,k,d,s.id),F={day:'2-digit',month:'2-digit',year:'numeric'};R.push([c.name,c.sub,s.n,KIND[k],fmt(d,F),l?fmt(l,F):''])}
+    give(fileName('Vergessen',c,'csv'),'\ufeff'+[['Klasse','Fach','Name','Vergessen','Datum','Nachgereicht am'],...R].map(r=>r.map(cell).join(';')).join('\r\n'),'text/csv')},
+  async backup(){if(await give(`Vergessen-Liste_Sicherung_${today()}.txt`,JSON.stringify({app:'vergessen-liste',classes:D}),'text/plain')){savedAt=now();save();render()}},
+  tpl(){give('Klassen_Vorlage.xlsx',template([]),XLSX)},
+  tplall(){give(fileName('Schuelerliste',null,'xlsx'),template(ofYear().flatMap(c=>kids(c).map(k=>{const i=k.n.indexOf(',');return[c.name,c.sub,...(i<0?[k.n,'']:[k.n.slice(0,i).trim(),k.n.slice(i+1).trim()]),'']}))),XLSX)},
+  up(){$('xfile').value='';$('xfile').click()},
+  neu(){ui.tab='cls';ui.neu=true;ui.edit=null;view.scrollTop=0},
+  back(){ui.neu=false;ui.imp=null;view.scrollTop=0},
+  impno(){ui.imp=null},
+  impok(){const vor=JSON.stringify(D),P=plan(ui.imp);let k=0,n=0,x=0,first=null;
+    for(const p of P){
+      for(const o of p.rem){Object.assign(D[p.id].s[o.id],{x:1,t:now()});x++}
+      if(!p.add.length)continue;n+=p.add.length;
+      if(p.id)addKids(p.id,p.add);else{p.id=create(p.name,p.sub,p.add,ui.year);k++}
+      first??=p.id}
+    save();if(first){ui.cls=first;saveUi()}ui.imp=null;ui.neu=false;ui.tab='cls';view.scrollTop=0;
+    toast([n&&`${n} Schüler übernommen`,k&&(k===1?'1 neue Klasse':k+' neue Klassen'),x&&`${x} gelöscht`].filter(Boolean).join(', '),x?()=>{D=JSON.parse(vor);save()}:null)},
+  restore(){$('file').value='';$('file').click()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;act[b.dataset.a](b.dataset.v,b);render()});
+document.addEventListener('input',e=>{if(/^(n(name|sub|kids)|akids)$/.test(e.target.id))ui.dr[e.target.id]=e.target.value});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='file'){const f=t.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='vergessen-liste')throw 0;const n=mergeIn(j.classes||{});save();ui.neu=false;toast(`Sicherung geladen, ${n===1?'1 Klasse':n+' Klassen'} zusammengeführt`)}catch{toast('Das ist keine gültige Sicherung dieser App.')}render();return}
+  if(t.id==='xfile'){const f=t.files[0];if(!f)return;
+    try{if(f.size>5e6)throw Error('Die Datei ist zu groß.');if(/\.(xls|numbers)$/i.test(f.name))throw Error('Bitte als Excel-Datei (.xlsx) oder CSV speichern.');
+      const b=await f.arrayBuffer(),pk=new Uint8Array(b);ui.imp=parseClasses(pk[0]===80&&pk[1]===75?await readXlsx(b):readCsv(b));ui.tab='cls';ui.edit=null;ui.neu=true}
+    catch(e){ui.imp=null;toast(e.constructor===Error?e.message:'Die Datei konnte nicht gelesen werden.')}
+    render();$('imp')?.scrollIntoView({block:'start'});return}
+  const v=t.value.trim(),E=D[ui.edit];
+  if(t.id==='ldate'){if(ui.dlg)ui.dlg.date=v}
+  else if(t.id==='per'||t.id==='sort'){ui[t.id]=v;render()}
+  else if(t.id==='year'){ui.year=+v;ui.date=null;render()}
+  /* hier nicht neu zeichnen, sonst ginge der nächste Tipp verloren */
+  else if(t.id==='ename'){if(v){E.name=v;E.t=now();save()}else t.value=E.name}
+  else if(t.id==='esub'){E.sub=v;E.t=now();save()}
+  else if(t.dataset.s){const s=E.s[t.dataset.s];if(v){s.n=v;s.t=now();save()}else t.value=s.n}});
+$('dlg').addEventListener('close',()=>{if(ui.dlg&&!$('dlg').open){ui.dlg=null;dshown=null}});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg')){ui.dlg=null;render()}});
+document.addEventListener('submit',e=>{e.preventDefault();const F=ui.dr;if(!(F.nname||'').trim())return;create(F.nname.trim(),(F.nsub||'').trim(),names(F.nkids||''),ui.year);ui.dr={};ui.neu=false;ui.tab='h';ui.date=null;view.scrollTop=0;render()});
+/* Beim Zurückkehren in die App gilt wieder das heutige Datum */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(ui.tab==='h'||ui.tab==='m')){ui.date=null;render()}});
+addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
+
+$('pre').hidden=!preview;
+if(preview&&!all().length)act.demo();   // Beispiele nur in der Vorschau
+render();
+if(broken)toast('Die gespeicherten Daten konnten nicht gelesen werden.');
+if(!preview&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
